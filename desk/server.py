@@ -18,11 +18,15 @@ from proof.archive import ProofNotFound, read_issued_proof
 from proof.eligibility import NoAppliedSamples
 from proof.issue import issue_proof
 from proof.print_view import render_print_proof, render_proof_not_found
+from reprint.model import OrderNotFound, ReprintNotEligible
+from reprint.orders import issue_reprint_order, read_reprint_order
+from reprint.pages import render_reprint_order
 
 
 _ROUTE_METHODS = {
     '/': 'GET', '/papers': 'POST', '/workspace': 'GET', '/guides': 'POST',
     '/previews': 'POST', '/confirm': 'POST', '/samples': 'GET', '/proofs': 'GET, POST',
+    '/reprint/orders': 'GET, POST',
 }
 _MAX_BODY = 1024 * 1024
 
@@ -137,9 +141,16 @@ def dispatch_request(database: sqlite3.Connection, method: str, path: str,
                 return HTTPStatus.CREATED, render_print_proof(proof)
             case 'GET', '/proofs':
                 return _proof_page(database, _number(_value(fields, 'proof'), 'Q-'))
-    except (PaperNotFound, PreviewNotFound) as error:
+            case 'POST', '/reprint/orders':
+                order = issue_reprint_order(database, _value(fields, 'proof'),
+                                             _value(fields, 'sheet'))
+                return HTTPStatus.CREATED, render_reprint_order(order)
+            case 'GET', '/reprint/orders':
+                order = read_reprint_order(database, _value(fields, 'order'))
+                return HTTPStatus.OK, render_reprint_order(order)
+    except (PaperNotFound, PreviewNotFound, ProofNotFound, OrderNotFound) as error:
         return HTTPStatus.NOT_FOUND, render_rejection(str(error))
-    except (DuplicatePaper, PaperClosed, NoAppliedSamples) as error:
+    except (DuplicatePaper, PaperClosed, NoAppliedSamples, ReprintNotEligible) as error:
         return HTTPStatus.CONFLICT, render_rejection(str(error))
     except ValueError as error:
         return HTTPStatus.BAD_REQUEST, render_rejection(str(error))

@@ -15,6 +15,7 @@ from paper.catalog import register_paper
 from paper.lifecycle import close_paper
 from paper.records import init_paper_store, transaction
 from proof.archive import init_proof_store
+from reprint.orders import init_reprint_order_store
 
 
 def connect_database(path: str | Path) -> sqlite3.Connection:
@@ -30,6 +31,7 @@ def initialize_database(database: sqlite3.Connection) -> None:
         init_sample_store(database)
         init_preview_store(database)
         init_proof_store(database)
+        init_reprint_order_store(database)
 
 
 def _load_sample(database: sqlite3.Connection, path: Path) -> None:

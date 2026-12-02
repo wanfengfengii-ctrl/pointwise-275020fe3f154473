@@ -44,6 +44,19 @@ python3 -B -m desk.runtime --db workshop.sqlite3 close P
 
 Python 调用可使用 `paper.catalog.register_paper`、`paper.lifecycle.close_paper`、`guides.edit.edit_guide`、`guides.view.current_guide_view`、`guides.view.guide_view_at`、`desk.preview_page.create_preview`、`desk.confirmation.handle_confirmation`、`colour.ledger.read_sample`、`proof.issue.issue_proof` 和 `proof.archive.read_issued_proof`。数据库连接和建表由 `desk.runtime` 提供。历史隔线修订从 `0` 起，未发生过的修订会报找不到。
 
+## 异地复印工单
+
+清样页可为**恰有两笔实涂**的清样签发单张复印工单：`POST /reprint/orders`（字段 `proof`、`sheet`）成功返回 201 领件页，工单固定工单号、印张号、行列尺寸和按应用序两笔实涂的原号、色号、格范围；笔数不符返回 409 且不发工单。领件页的便携工单（`data-ticket`/`#order-ticket`）可复制或下载。
+
+印台是独立服务与独立库，入口 `GET /reprint`，提供载单、印前核位（`POST /reprint/register`）、第二版核交（`POST /reprint/check`，印后凭随纸边条 `strip`、印前凭核位号 `registration`）与 `GET /reprint/receipts?receipt=RC-1` 执查询；核交失败按待核/错位/串件返回 409 且不发执，同一实压凭原依据重交复领原执，印台重开可按执号查回。运行方式：
+
+```sh
+python3 -B -m reprint.runtime --db press.sqlite3 init --policy post
+python3 -B -m reprint.runtime --db press.sqlite3 serve --port 8010 --policy post
+```
+
+完整业务契约与接口钩子见 `REPRINT.md`；端到端回归在 `tests/test_reprint_workflow.py`，场景演示用 `python3 -B -m tests.reprint_demo`。
+
 ## 正常回归和演示
 
 ```sh
